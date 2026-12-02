@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدير المطعم الذكي - أنظمة التشغيل</title>
+<style>
+:root{--bg:#eaf4ff;--card:#fff;--ink:#1d3557;--main:#3a86ff;--ok:#2a9d8f;--bad:#e76f51;--gold:#ffb703}
+@media (prefers-color-scheme:dark){:root{--bg:#14213d;--card:#1f2f52;--ink:#f1f5ff}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:12px}
+#app{width:100%;max-width:680px}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:0 4px 14px rgba(0,0,0,.15);text-align:center}
+h1{font-size:30px;margin:6px 0}
+p{font-size:20px;line-height:1.7;margin:8px 0}
+.emoji{font-size:64px}
+button{font-family:inherit;font-size:22px;border:0;border-radius:14px;padding:12px 18px;cursor:pointer;color:#fff;background:var(--main);margin:6px;transition:transform .15s}
+button:hover{transform:scale(1.05)}
+button:disabled{cursor:default;transform:none}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts button{width:100%;margin:0}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts button.ok{background:var(--ok)}
+.opts button.bad{background:var(--bad)}
+.bar{display:flex;justify-content:space-between;font-size:20px;margin-bottom:10px;font-weight:bold}
+.prog{height:12px;background:rgba(0,0,0,.15);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.prog div{height:100%;background:var(--gold);transition:width .3s}
+.fb{min-height:60px;font-size:20px;margin-top:10px;font-weight:bold}
+.q{font-size:26px;font-weight:bold;line-height:1.6}
+.stars{font-size:48px}
+.pop{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== sound (works offline, no files) =====
+var AC;
+function tone(f,d,t,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+var o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.value=v||.15;
+o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d);}catch(e){}}
+function sClick(){tone(600,.08,'square',.08)}
+function sOk(){tone(660,.15);setTimeout(function(){tone(880,.15)},130);setTimeout(function(){tone(1100,.25)},260)}
+function sBad(){tone(200,.3,'sawtooth',.12)}
+function sWin(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){tone(f,.25)},i*160)})}
+
+// ===== content (from lesson 5) =====
+var TF=['صح','خطأ'];
+var LEVELS=[
+{title:'المستوى 1: صح ولا غلط؟',emoji:'✅',intro:'أنت مدير مطعم كبير، والموظفين هما البرامج. نظام التشغيل هو المدير اللي بيرتب الشغل! اختار صح أو خطأ.',
+ qs:[
+ {q:'نظام التشغيل هو البرنامج الرئيسي اللي بيدير كل حاجة في الجهاز.',o:TF,a:0,e:'صح! زي مدير المطعم بالظبط.'},
+ {q:'نظام Android مغلق المصدر.',o:TF,a:1,e:'غلط، Android مفتوح المصدر.'},
+ {q:'لغة HTML نوع من أنواع أنظمة التشغيل.',o:TF,a:1,e:'غلط، HTML لغة ترميز لصفحات الويب.'},
+ {q:'نظام Windows مغلق المصدر.',o:TF,a:0,e:'صح، مفيش حد يعدل كوده غير الشركة.'},
+ {q:'نظام iOS بتاع آبل مفتوح المصدر.',o:TF,a:1,e:'غلط، iOS مغلق المصدر وآمن جدًا.'},
+ {q:'نظام التشغيل بيخلي كل أجزاء الجهاز تشتغل مع بعض بتناغم.',o:TF,a:0,e:'صح!'}
+ ]},
+{title:'المستوى 2: صنّف النظام',emoji:'🗂️',intro:'دلوقتي صنّف كل نظام تشغيل: بيشتغل على موبايل ولا كمبيوتر؟ ومفتوح المصدر ولا مغلق؟',
+ qs:[
+ {q:'Android بيشتغل على...',o:['موبايل','كمبيوتر'],a:0,e:'Android أكتر نظام موبايل انتشارًا.'},
+ {q:'Windows بيشتغل على...',o:['موبايل','كمبيوتر'],a:1,e:'Windows الأكثر استخدامًا في الكمبيوتر.'},
+ {q:'macOS بيشتغل على...',o:['موبايل','كمبيوتر'],a:1,e:'macOS لأجهزة MacBook و iMac.'},
+ {q:'iOS بيشتغل على...',o:['آيفون وآيباد','أجهزة Windows'],a:0,e:'iOS لأجهزة آبل المحمولة.'},
+ {q:'Android نظام...',o:['مفتوح المصدر','مغلق المصدر'],a:0,e:'أي حد يقدر يشوف كوده ويعدله.'},
+ {q:'iOS نظام...',o:['مفتوح المصدر','مغلق المصدر'],a:1,e:'الشركة بس هي اللي تعدل كوده.'},
+ {q:'Windows نظام...',o:['مفتوح المصدر','مغلق المصدر'],a:1,e:'مغلق المصدر زي iOS.'}
+ ]},
+{title:'المستوى 3: التحدي الكبير',emoji:'🏆',intro:'آخر مستوى! اختار الإجابة الصحيحة.',
+ qs:[
+ {q:'إيه دور نظام التشغيل في الجهاز؟',o:['كتابة النصوص بس','إدارة كل أجزاء الجهاز وتفاعلها مع بعض','عرض صفحات الويب','تشغيل الألعاب فقط'],a:1,e:'هو المدير اللي بينظم كل حاجة.'},
+ {q:'أنهي نظام موبايل من دول مغلق المصدر؟',o:['Android','Linux','iOS','Windows'],a:2,e:'iOS مغلق المصدر.'},
+ {q:'نظام macOS بيتستخدم على...',o:['هواتف الأندرويد','لابتوب وكمبيوتر آبل','لوحة المفاتيح','شاشة الكمبيوتر'],a:1,e:'MacBook و iMac من آبل.'},
+ {q:'النظام المفتوح المصدر معناه إن...',o:['أي شخص يقدر يشوف كوده ويعدله','الشركة بس تشوف الكود','مفيش كود أصلًا','هو نظام للألعاب'],a:0,e:'زي نظام Android.'},
+ {q:'أنهي مثال لأنظمة تشغيل متطورة؟',o:['نظام تشغيل الروبوت ROS','Notepad','Chrome','Word'],a:0,e:'ROS نظام تشغيل الروبوت، وفيه كمان نظام السيارات ذاتية القيادة.'}
+ ]}
+];
+
+var app=document.getElementById('app'),lv=0,qi=0,score=0,total=0,lives=3,locked=false;
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function start(){lv=0;score=0;total=0;lives=3;home()}
+function home(){
+ app.innerHTML='<div class="card pop"><div class="emoji">🍽️💻</div><h1>مدير المطعم الذكي</h1><p>الدرس الخامس: كيف تعمل أنظمة تشغيل الأجهزة</p><p>3 مستويات – عندك 3 قلوب ❤️❤️❤️</p><button id="go">يلا نبدأ! ▶</button></div>';
+ document.getElementById('go').onclick=function(){sClick();intro()};
+}
+function intro(){
+ var L=LEVELS[lv];qi=0;
+ app.innerHTML='<div class="card pop"><div class="emoji">'+L.emoji+'</div><h1>'+L.title+'</h1><p>'+L.intro+'</p><button id="go">ابدأ المستوى</button></div>';
+ document.getElementById('go').onclick=function(){sClick();ask()};
+}
+function ask(){
+ var L=LEVELS[lv],Q=L.qs[qi],idx=Q.o.map(function(_,i){return i});
+ if(Q.o.length>2)idx=shuffle(idx);
+ locked=false;
+ var h='<div class="bar"><span>'+L.title.split(':')[0]+'</span><span>⭐ '+score+'</span><span>'+'❤️'.repeat(lives)+'</span></div>';
+ h+='<div class="prog"><div style="width:'+(qi/L.qs.length*100)+'%"></div></div>';
+ h+='<div class="card pop"><div class="q">'+Q.q+'</div><div class="opts'+(Q.o.length==2?' two':'')+'" id="opts">';
+ idx.forEach(function(i){h+='<button data-i="'+i+'">'+Q.o[i]+'</button>'});
+ h+='</div><div class="fb" id="fb"></div></div>';
+ app.innerHTML=h;
+ [].forEach.call(document.querySelectorAll('#opts button'),function(b){b.onclick=function(){pick(b,Q)}});
+}
+function pick(b,Q){
+ if(locked)return;locked=true;total++;
+ var ok=+b.dataset.i===Q.a,fb=document.getElementById('fb');
+ [].forEach.call(document.querySelectorAll('#opts button'),function(x){x.disabled=true;if(+x.dataset.i===Q.a)x.classList.add('ok')});
+ if(ok){score++;sOk();fb.textContent='🎉 برافو! '+Q.e;fb.style.color='var(--ok)'}
+ else{lives--;sBad();b.classList.add('bad','shake');fb.textContent='😅 '+Q.e;fb.style.color='var(--bad)'}
+ setTimeout(next,1800);
+}
+function next(){
+ if(lives<=0)return end(false);
+ qi++;
+ if(qi>=LEVELS[lv].qs.length){lv++;if(lv>=LEVELS.length)return end(true);sWin();return intro()}
+ ask();
+}
+function end(win){
+ var max=0;LEVELS.forEach(function(l){max+=l.qs.length});
+ var pct=score/max,stars=pct>.85?3:pct>.6?2:1;
+ if(win)sWin();else sBad();
+ app.innerHTML='<div class="card pop"><div class="emoji">'+(win?'🏆':'💪')+'</div><h1>'+(win?'مبروك! أنت مدير شاطر':'خلصت القلوب! حاول تاني')+'</h1><div class="stars">'+'⭐'.repeat(stars)+'</div><p>نتيجتك: '+score+' من '+max+'</p><button id="re">العب تاني 🔄</button></div>';
+ document.getElementById('re').onclick=function(){sClick();start()};
+}
+home();
+</script>
+</body>
+</html>
